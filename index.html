@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NoxaAI | Universal Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        noxa: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            accent: '#6366f1'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --vh: 100vh;
+        }
+        body {
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #f8fafc;
+        }
+        .dark body { background-color: #0f172a; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+
+        /* Mobile Adjustments */
+        #chat-container {
+            height: calc(100dvh - 140px);
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        /* Markdown Rendering */
+        .prose pre {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        .prose code { font-size: 0.875em; }
+        .prose p { margin-bottom: 0.75rem; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .msg-anim { animation: fadeIn 0.3s ease forwards; }
+        
+        #loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        
+        .shimmer {
+            background: linear-gradient(90deg, #6366f1, #a855f7, #6366f1);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+    </style>
+</head>
+<body class="font-sans text-noxa-900 dark:text-noxa-50">
+
+    <div id="loading-overlay">
+        <h1 class="text-4xl font-display font-extrabold shimmer mb-4">NOXAAI</h1>
+        <div class="w-12 h-1 w-48 bg-gray-800 rounded-full overflow-hidden">
+            <div class="h-full bg-noxa-accent animate-[loading_2s_infinite]" style="width: 30%"></div>
+        </div>
+        <p class="text-gray-400 mt-4 text-sm tracking-widest uppercase">Initializing Core</p>
+    </div>
+
+    <div id="app" class="flex h-[100dvh] w-full overflow-hidden opacity-0 transition-opacity duration-500">
+        
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 transform -translate-x-full transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 bg-white dark:bg-noxa-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
+            <div class="p-6 flex items-center justify-between">
+                <h2 class="text-2xl font-display font-bold shimmer">NoxaAI</h2>
+                <button onclick="toggleSidebar()" class="lg:hidden text-gray-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <button onclick="createNewChat()" class="mx-4 mb-6 flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-noxa-accent transition-colors text-sm font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                New Session
+            </button>
+
+            <div id="chat-history" class="flex-1 overflow-y-auto px-4 space-y-2">
+                </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-2">
+                <button onclick="toggleSettings()" class="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Settings
+                </button>
+                <button onclick="toggleDarkMode()" class="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors text-sm">
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    Display Theme
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col relative w-full bg-white dark:bg-noxa-900">
+            
+            <header class="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-gray-800 glass z-20 sticky top-0">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <h1 id="current-chat-title" class="font-semibold truncate max-w-[200px] md:max-w-md">New Conversation</h1>
+                </div>
+                <div id="model-badge" class="px-3 py-1 bg-noxa-100 dark:bg-gray-800 rounded-full text-xs font-medium text-noxa-accent">
+                    deepseek-r1
+                </div>
+            </header>
+
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+                <div id="welcome-ui" class="flex flex-col items-center justify-center h-full text-center space-y-4">
+                    <div class="w-20 h-20 bg-noxa-accent/10 rounded-3xl flex items-center justify-center text-noxa-accent mb-4">
+                        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <h2 class="text-3xl font-display font-bold">How can I assist you?</h2>
+                    <p class="text-gray-500 max-w-md">NoxaAI is ready to generate, calculate, or brainstorm with you. Start by typing below.</p>
+                </div>
+                <div id="messages-wrapper" class="max-w-4xl mx-auto w-full space-y-6 hidden"></div>
+            </div>
+
+            <div class="p-4 md:p-6 bg-gradient-to-t from-white via-white to-transparent dark:from-noxa-900 dark:via-noxa-900">
+                <div class="max-w-4xl mx-auto relative group">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-noxa-accent to-purple-600 rounded-2xl blur opacity-20 group-focus-within:opacity-40 transition duration-1000"></div>
+                    <div class="relative flex items-end gap-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-2 shadow-xl">
+                        <textarea id="user-input" rows="1" placeholder="Ask NoxaAI anything..." 
+                            class="flex-1 bg-transparent border-0 focus:ring-0 resize-none py-3 px-4 text-noxa-900 dark:text-noxa-50 max-h-48"
+                            oninput="autoResize(this)"></textarea>
+                        <button id="send-btn" onclick="sendMessage()" class="p-3 bg-noxa-accent text-white rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg shadow-noxa-accent/20">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[10px] text-center text-gray-400 mt-3 uppercase tracking-widest">Powered by OpenRouter &bull; NoxaAI v1.0</p>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="bg-white dark:bg-noxa-900 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-200 dark:border-gray-800">
+            <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <svg class="w-6 h-6 text-noxa-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                Core Configuration
+            </h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">OpenRouter API Key</label>
+                    <input type="password" id="api-key-input" class="w-full bg-noxa-50 dark:bg-gray-800 border-0 rounded-lg px-4 py-3 focus:ring-2 ring-noxa-accent transition-all" placeholder="sk-or-v1-...">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">AI Model ID</label>
+                    <input type="text" id="model-input" class="w-full bg-noxa-50 dark:bg-gray-800 border-0 rounded-lg px-4 py-3 focus:ring-2 ring-noxa-accent transition-all" placeholder="deepseek/deepseek-r1:free">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">System Directive</label>
+                    <textarea id="system-prompt-input" rows="3" class="w-full bg-noxa-50 dark:bg-gray-800 border-0 rounded-lg px-4 py-3 focus:ring-2 ring-noxa-accent transition-all text-sm" placeholder="You are NoxaAI, a helpful assistant..."></textarea>
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button onclick="saveSettings()" class="flex-1 bg-noxa-accent text-white py-3 rounded-xl font-semibold hover:opacity-90 transition-opacity">Save Config</button>
+                <button onclick="toggleSettings()" class="px-6 py-3 border border-gray-200 dark:border-gray-700 rounded-xl font-semibold">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let state = {
+            chats: JSON.parse(localStorage.getItem('noxa_chats')) || [],
+            activeChatId: null,
+            settings: JSON.parse(localStorage.getItem('noxa_settings')) || {
+                apiKey: '',
+                model: 'deepseek/deepseek-r1:free',
+                systemPrompt: 'You are NoxaAI, a cinematic and highly intelligent AI assistant. Be concise, brilliant, and helpful.',
+                darkMode: false
+            }
+        };
+
+        // --- DOM Elements ---
+        const dom = {
+            app: document.getElementById('app'),
+            loader: document.getElementById('loading-overlay'),
+            chatContainer: document.getElementById('chat-container'),
+            messagesWrapper: document.getElementById('messages-wrapper'),
+            welcomeUI: document.getElementById('welcome-ui'),
+            userInput: document.getElementById('user-input'),
+            sidebar: document.getElementById('sidebar'),
+            chatHistory: document.getElementById('chat-history'),
+            settingsModal: document.getElementById('settings-modal'),
+            currentChatTitle: document.getElementById('current-chat-title'),
+            modelBadge: document.getElementById('model-badge')
+        };
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            applySettings();
+            renderHistory();
+            
+            // Hide loader with a slight delay for cinematic effect
+            setTimeout(() => {
+                dom.loader.style.opacity = '0';
+                dom.app.style.opacity = '1';
+                setTimeout(() => dom.loader.style.display = 'none', 500);
+            }, 1200);
+
+            // Handle Enter Key
+            dom.userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        });
+
+        // --- Core Functions ---
+
+        function applySettings() {
+            if (state.settings.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            dom.modelBadge.innerText = state.settings.model.split('/').pop().replace(':free', '');
+            document.getElementById('api-key-input').value = state.settings.apiKey;
+            document.getElementById('model-input').value = state.settings.model;
+            document.getElementById('system-prompt-input').value = state.settings.systemPrompt;
+        }
+
+        function toggleDarkMode() {
+            state.settings.darkMode = !state.settings.darkMode;
+            saveState();
+            applySettings();
+        }
+
+        function toggleSettings() {
+            dom.settingsModal.classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            state.settings.apiKey = document.getElementById('api-key-input').value;
+            state.settings.model = document.getElementById('model-input').value;
+            state.settings.systemPrompt = document.getElementById('system-prompt-input').value;
+            saveState();
+            applySettings();
+            toggleSettings();
+        }
+
+        function saveState() {
+            localStorage.setItem('noxa_chats', JSON.stringify(state.chats));
+            localStorage.setItem('noxa_settings', JSON.stringify(state.settings));
+        }
+
+        function toggleSidebar() {
+            dom.sidebar.classList.toggle('-translate-x-full');
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        // --- Chat Logic ---
+
+        function createNewChat() {
+            const id = Date.now().toString();
+            const newChat = {
+                id,
+                title: 'New Conversation',
+                messages: []
+            };
+            state.chats.unshift(newChat);
+            state.activeChatId = id;
+            saveState();
+            renderHistory();
+            switchChat(id);
+            if (window.innerWidth < 1024) toggleSidebar();
+        }
+
+        function switchChat(id) {
+            state.activeChatId = id;
+            const chat = state.chats.find(c => c.id === id);
+            dom.currentChatTitle.innerText = chat.title;
+            
+            if (chat.messages.length === 0) {
+                dom.welcomeUI.classList.remove('hidden');
+                dom.messagesWrapper.classList.add('hidden');
+                dom.messagesWrapper.innerHTML = '';
+            } else {
+                dom.welcomeUI.classList.add('hidden');
+                dom.messagesWrapper.classList.remove('hidden');
+                renderMessages(chat.messages);
+            }
+            renderHistory();
+        }
+
+        function deleteChat(id, e) {
+            e.stopPropagation();
+            state.chats = state.chats.filter(c => c.id !== id);
+            if (state.activeChatId === id) {
+                state.activeChatId = null;
+                dom.welcomeUI.classList.remove('hidden');
+                dom.messagesWrapper.classList.add('hidden');
+                dom.currentChatTitle.innerText = 'NoxaAI';
+            }
+            saveState();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            dom.chatHistory.innerHTML = state.chats.map(chat => `
+                <div onclick="switchChat('${chat.id}')" class="group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all ${state.activeChatId === chat.id ? 'bg-noxa-accent/10 text-noxa-accent' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}">
+                    <div class="flex items-center gap-3 truncate">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                        <span class="text-sm font-medium truncate">${chat.title}</span>
+                    </div>
+                    <button onclick="deleteChat('${chat.id}', event)" class="opacity-0 group-hover:opacity-100 p-1 hover:text-red-500 transition-opacity">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderMessages(messages) {
+            dom.messagesWrapper.innerHTML = messages.map(msg => createMessageHTML(msg.role, msg.content)).join('');
+            scrollToBottom();
+        }
+
+        function createMessageHTML(role, content) {
+            const isUser = role === 'user';
+            return `
+                <div class="flex ${isUser ? 'justify-end' : 'justify-start'} msg-anim">
+                    <div class="max-w-[85%] md:max-w-[75%] px-4 py-3 rounded-2xl ${
+                        isUser 
+                        ? 'bg-noxa-accent text-white rounded-br-none shadow-lg' 
+                        : 'bg-gray-100 dark:bg-gray-800 text-noxa-900 dark:text-noxa-50 rounded-bl-none border border-gray-200 dark:border-gray-700'
+                    }">
+                        <div class="prose dark:prose-invert prose-sm max-w-none">
+                            ${marked.parse(content)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function sendMessage() {
+            const text = dom.userInput.value.trim();
+            if (!text) return;
+            if (!state.settings.apiKey) {
+                alert("Please add your OpenRouter API Key in Settings.");
+                toggleSettings();
+                return;
+            }
+
+            // Create chat if none active
+            if (!state.activeChatId) {
+                const id = Date.now().toString();
+                state.chats.unshift({ id, title: text.substring(0, 30), messages: [] });
+                state.activeChatId = id;
+            }
+
+            const activeChat = state.chats.find(c => c.id === state.activeChatId);
+            
+            // Update UI
+            if (activeChat.messages.length === 0) {
+                dom.welcomeUI.classList.add('hidden');
+                dom.messagesWrapper.classList.remove('hidden');
+                activeChat.title = text.substring(0, 35) + (text.length > 35 ? '...' : '');
+                dom.currentChatTitle.innerText = activeChat.title;
+            }
+
+            activeChat.messages.push({ role: 'user', content: text });
+            dom.messagesWrapper.innerHTML += createMessageHTML('user', text);
+            dom.userInput.value = '';
+            dom.userInput.style.height = 'auto';
+            scrollToBottom();
+
+            // Prepare AI placeholder
+            const aiMsgId = 'ai-' + Date.now();
+            dom.messagesWrapper.innerHTML += `
+                <div class="flex justify-start msg-anim" id="${aiMsgId}-container">
+                    <div class="max-w-[85%] md:max-w-[75%] px-4 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800 text-noxa-900 dark:text-noxa-50 rounded-bl-none border border-gray-200 dark:border-gray-700">
+                        <div class="prose dark:prose-invert prose-sm max-w-none" id="${aiMsgId}-content">
+                            <span class="animate-pulse">●●●</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            scrollToBottom();
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${state.settings.apiKey}`,
+                        "HTTP-Referer": window.location.href,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        "model": state.settings.model,
+                        "messages": [
+                            { role: "system", content: state.settings.systemPrompt },
+                            ...activeChat.messages
+                        ],
+                        "stream": true
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullAiResponse = "";
+                const contentDiv = document.getElementById(`${aiMsgId}-content`);
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split("\n");
+                    
+                    for (const line of lines) {
+                        if (line.startsWith("data: ")) {
+                            const dataStr = line.replace("data: ", "");
+                            if (dataStr === "[DONE]") continue;
+                            try {
+                                const json = JSON.parse(dataStr);
+                                const content = json.choices[0]?.delta?.content || "";
+                                fullAiResponse += content;
+                                contentDiv.innerHTML = marked.parse(fullAiResponse);
+                                scrollToBottom();
+                            } catch (e) { /* silent fail for malformed chunks */ }
+                        }
+                    }
+                }
+
+                activeChat.messages.push({ role: 'assistant', content: fullAiResponse });
+                saveState();
+                renderHistory();
+
+            } catch (error) {
+                document.getElementById(`${aiMsgId}-content`).innerHTML = `<span class="text-red-500">Error: ${error.message}. Check console or API key.</span>`;
+            }
+        }
+
+        function scrollToBottom() {
+            dom.chatContainer.scrollTo({
+                top: dom.chatContainer.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    </script>
+</body>
+</html>
